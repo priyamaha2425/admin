@@ -1,0 +1,419 @@
+
+<%
+    const isEdit = typeof product !== 'undefined' && product;
+%>
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">
+            <%= isEdit ? 'Edit Product' : 'Add Product' %>
+        </h2>
+        <p class="text-muted">
+            <%= isEdit ? 'Update product details' : 'Create a new product' %>
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            <form id="productForm" enctype="multipart/form-data">
+
+                <div class="mb-3">
+                    <label class="form-label">Product Name</label>
+                    <input type="text"
+                           name="name"
+                           id="productName"
+                           class="form-control"
+                           placeholder="Enter product name"
+                           value="<%= isEdit ? product.name : '' %>"
+                           >
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Product Slug</label>
+                    <input type="text"
+                           name="slug"
+                           id="productSlug"
+                           class="form-control"
+                           value="<%= isEdit ? product.slug : '' %>"
+                           readonly>
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea name="description"
+                              class="form-control"
+                              rows="4"><%= isEdit ? (product.description || '') : '' %></textarea>
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Price</label>
+                    <input type="number"
+                           name="price"
+                           id="price"
+                           class="form-control"
+                           step="0.01"
+                           min="0"
+                           value="<%= isEdit ? product.price : '' %>"
+                           >
+                              <div class="invalid-feedback"></div>
+                </div>
+                <!-- Product Category -->
+                <div class="mb-3">
+
+                    <label class="form-label">Category</label>
+
+                    <select name="category_id"
+                            id="categoryId"
+                            class="form-select">
+
+                        <option value="">Select Category</option>
+
+                        <% categories.forEach(category => { %>
+
+                            <option value="<%= category.id %>"
+                                <%= typeof product !== 'undefined' &&
+                                    product &&
+                                    Number(product.category_id) === Number(category.id)
+                                    ? 'selected' : '' %>>
+
+                                <%= category.parent_name
+                                    ? category.parent_name + ' → ' + category.name
+                                    : category.name %>
+
+                            </option>
+
+                        <% }) %>
+
+                    </select>
+
+                    <div class="invalid-feedback"></div>
+
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Stock</label>
+                    <input type="number"
+                           name="stock"
+                           id="stock"
+                           class="form-control"
+                           min="0"
+                           value="<%= isEdit ? product.stock : 0 %>">
+                              <div class="invalid-feedback"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Product Image</label>
+
+                    <% if (isEdit && product.image) { %>
+                        <div class="mb-3">
+                            <p class="text-muted mb-2">Current Image</p>
+                            <img src="/uploads/products/<%= product.image %>"
+                                 alt="Product Image"
+                                 style="width:150px;height:150px;object-fit:cover;border-radius:8px;">
+                        </div>
+                    <% } %>
+
+                    <input type="file"
+                           name="image"
+                           id="productImage"
+                           class="form-control"
+                           accept="image/jpeg,image/png,image/webp">
+   <div class="invalid-feedback"></div>
+                    <small class="text-muted">
+                        <%= isEdit ? 'Leave empty to keep the existing image.' : 'Upload product image.' %>
+                    </small>
+                </div>
+
+                <div class="mb-3" id="previewContainer" style="display:none;">
+                    <label class="form-label">Image Preview</label>
+                    <div>
+                        <img src=""
+                             id="imagePreview"
+                             alt="Image Preview"
+                             style="width:150px;height:150px;object-fit:cover;border-radius:8px;">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="active"
+                            <%= isEdit && product.status === 'active' ? 'selected' : (!isEdit ? 'selected' : '') %>>
+                            Active
+                        </option>
+
+                        <option value="inactive"
+                            <%= isEdit && product.status === 'inactive' ? 'selected' : '' %>>
+                            Inactive
+                        </option>
+                    </select>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn btn-primary">
+                    <%= isEdit ? 'Update Product' : 'Save Product' %>
+                </button>
+
+                <a href="/admin/products" class="btn btn-secondary">
+                    Cancel
+                </a>
+
+            </form>
+
+            <div id="formMessage" class="mt-3"></div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- Axios -->
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<script>
+
+    // Automatic Slug Generation
+    const productName = document.getElementById('productName');
+    const productSlug = document.getElementById('productSlug');
+
+    productName.addEventListener('input', function () {
+        productSlug.value = this.value
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9\s-]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-');
+    });
+
+
+    // Image Preview
+    const productImage = document.getElementById('productImage');
+    const imagePreview = document.getElementById('imagePreview');
+    const previewContainer = document.getElementById('previewContainer');
+
+    let previewUrl = null;
+
+    productImage.addEventListener('change', function () {
+
+        const file = this.files[0];
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+
+        if (!file) {
+            previewContainer.style.display = 'none';
+            return;
+        }
+
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            alert('Only JPG, PNG and WEBP images are allowed.');
+            this.value = '';
+            previewContainer.style.display = 'none';
+            return;
+        }
+
+        previewUrl = URL.createObjectURL(file);
+        imagePreview.src = previewUrl;
+        previewContainer.style.display = 'block';
+    });
+
+
+    // Axios Form Submission
+    const productForm = document.getElementById('productForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const formMessage = document.getElementById('formMessage');
+
+function showError(input, message) {
+    input.classList.add('is-invalid');
+    input.classList.remove('is-valid');
+
+    const feedback = input.nextElementSibling;
+
+    if (feedback && feedback.classList.contains('invalid-feedback')) {
+        feedback.textContent = message;
+    }
+}
+
+function clearError(input) {
+    input.classList.remove('is-invalid');
+    input.classList.add('is-valid');
+
+    const feedback = input.nextElementSibling;
+
+    if (feedback && feedback.classList.contains('invalid-feedback')) {
+        feedback.textContent = '';
+    }
+}
+
+function validateForm() {
+
+    let isValid = true;
+
+    const name = document.getElementById('productName');
+    const price = document.getElementById('price');
+    const stock = document.getElementById('stock');
+    const image = document.getElementById('productImage');
+
+    // Product Name
+    if (!name.value.trim()) {
+        showError(name, 'Please enter product name.');
+        isValid = false;
+    } else if (name.value.trim().length < 3) {
+        showError(name, 'Product name must contain at least 3 characters.');
+        isValid = false;
+    } else {
+        clearError(name);
+    }
+
+    // Price
+    if (price.value.trim() === '') {
+        showError(price, 'Please enter product price.');
+        isValid = false;
+    } else if (!Number.isFinite(Number(price.value)) || Number(price.value) <= 0) {
+        showError(price, 'Price must be greater than 0.');
+        isValid = false;
+    } else {
+        clearError(price);
+    }
+
+    // Stock
+    if (stock.value.trim() === '') {
+        showError(stock, 'Please enter available stock.');
+        isValid = false;
+    } else if (!Number.isInteger(Number(stock.value)) || Number(stock.value) < 0) {
+        showError(stock, 'Stock must be a valid non-negative whole number.');
+        isValid = false;
+    } else {
+        clearError(stock);
+    }
+
+    // Image
+    if (image.files.length > 0) {
+
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ];
+
+        if (!allowedTypes.includes(image.files[0].type)) {
+            showError(image, 'Only JPG, JPEG and WEBP images are allowed.');
+            isValid = false;
+        } else if (image.files[0].size > 2 * 1024 * 1024) {
+            showError(image, 'Image size should not exceed 2MB.');
+            isValid = false;
+        } else {
+            clearError(image);
+        }
+
+    } else {
+        clearError(image);
+    }
+
+    return isValid;
+}
+
+    productForm.addEventListener('submit', async function (e) {
+
+        e.preventDefault();
+
+        // Validate before sending request
+        if (!validateForm()) {
+            return;
+        }
+        const formData = new FormData(productForm);
+
+        const isEdit = <%= isEdit ? 'true' : 'false' %>;
+
+        const url = isEdit
+            ? '/admin/products/update/<%= isEdit ? product.id : "" %>'
+            : '/admin/products/store';
+
+        const originalText = submitBtn.innerText;
+
+        try {
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Please wait...';
+
+            formMessage.innerHTML = '';
+
+            const response = await axios.post(url, formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'Accept': 'application/json'
+                }
+            });
+
+            formMessage.innerHTML = `
+                <div class="alert alert-success">
+                    ${response.data.message || 'Product saved successfully!'}
+                </div>
+            `;
+
+            setTimeout(() => {
+                window.location.href = '/admin/products';
+            }, 1000);
+
+        } 
+catch (error) {
+
+    console.error('Product Error:', error);
+
+    let errorMessage = 'Something went wrong. Please try again.';
+
+    if (error.response) {
+        // Backend returned an error response
+        const data = error.response.data;
+
+        if (data.errors) {
+
+            // Validation errors
+            errorMessage = Object.values(data.errors)
+                .flat()
+                .join('<br>');
+
+        } else if (data.message) {
+
+            // Backend custom error message
+            errorMessage = data.message;
+
+        } else {
+
+            errorMessage = `Request failed with status ${error.response.status}`;
+
+        }
+
+    } else if (error.request) {
+
+        // Request sent but no response received
+        errorMessage = 'Unable to connect to the server. Please try again.';
+
+    } else {
+
+        // Error while preparing request
+        errorMessage = error.message;
+
+    }
+
+    formMessage.innerHTML = `
+        <div class="alert alert-danger">
+            ${errorMessage}
+        </div>
+    `;
+}
+ finally {
+
+            submitBtn.disabled = false;
+            submitBtn.innerText = originalText;
+
+        }
+
+    });
+
+</script>

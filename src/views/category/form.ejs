@@ -1,0 +1,317 @@
+
+<%
+    const isEdit = typeof category !== 'undefined' && category;
+%>
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">
+            <%= isEdit ? 'Edit Category' : 'Add Category' %>
+        </h2>
+        <p class="text-muted">
+            <%= isEdit ? 'Update category details' : 'Create a new category' %>
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            <form id="categoryForm">
+
+                <!-- Category Name -->
+                <div class="mb-3">
+                    <label class="form-label">Category Name</label>
+                    <input type="text"
+                           name="name"
+                           id="categoryName"
+                           class="form-control"
+                           placeholder="Enter category name"
+                           value="<%= isEdit ? category.name : '' %>">
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <!-- Slug -->
+                <div class="mb-3">
+                    <label class="form-label">Category Slug</label>
+                    <input type="text"
+                           name="slug"
+                           id="categorySlug"
+                           class="form-control"
+                           value="<%= isEdit ? category.slug : '' %>"
+                           readonly>
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <!-- Description -->
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea name="description"
+                              id="description"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Enter category description"><%= isEdit ? (category.description || '') : '' %></textarea>
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <!-- Type -->
+                <div class="mb-3">
+                    <label class="form-label">Category Type</label>
+                    <input type="text"
+                           name="type"
+                           id="categoryType"
+                           class="form-control"
+                           placeholder="Example: Jewellery, Fashion"
+                           value="<%= isEdit ? (category.type || '') : '' %>">
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <!-- Parent Category -->
+                <div class="mb-3">
+                    <label class="form-label">Parent Category</label>
+
+                    <select name="parent_id"
+                            id="parentId"
+                            class="form-select">
+
+                        <option value="">No Parent Category</option>
+                <% parentCategories.forEach(parent => { %>
+
+                    <% if (!isEdit || Number(parent.id) !== Number(category.id)) { %>
+
+                        <option value="<%= parent.id %>"
+                            <%= isEdit && Number(category.parent_id) === Number(parent.id) ? 'selected' : '' %>>
+                            <%= parent.name %>
+                        </option>
+
+                    <% } %>
+
+                <% }) %>
+
+                    </select>
+
+                    <div class="invalid-feedback"></div>
+
+                    <small class="text-muted">
+                        Leave empty to create a main category.
+                    </small>
+                </div>
+
+                <!-- Status -->
+                <div class="mb-3">
+                    <label class="form-label">Status</label>
+
+                    <select name="status"
+                            id="status"
+                            class="form-select">
+
+                        <option value="active"
+                            <%= isEdit && category.status === 'active' ? 'selected' : (!isEdit ? 'selected' : '') %>>
+                            Active
+                        </option>
+
+                        <option value="inactive"
+                            <%= isEdit && category.status === 'inactive' ? 'selected' : '' %>>
+                            Inactive
+                        </option>
+
+                    </select>
+                </div>
+
+                <button type="submit"
+                        id="submitBtn"
+                        class="btn btn-primary">
+                    <%= isEdit ? 'Update Category' : 'Save Category' %>
+                </button>
+
+                <a href="/admin/categories"
+                   class="btn btn-secondary">
+                    Cancel
+                </a>
+
+            </form>
+
+            <div id="formMessage" class="mt-3"></div>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<script>
+
+// Automatic Slug Generation
+const categoryName = document.getElementById('categoryName');
+const categorySlug = document.getElementById('categorySlug');
+
+categoryName.addEventListener('input', function () {
+
+    categorySlug.value = this.value
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-');
+
+});
+
+// Validation Helpers
+function showError(input, message) {
+
+    input.classList.add('is-invalid');
+    input.classList.remove('is-valid');
+
+    const feedback = input.nextElementSibling;
+
+    if (feedback && feedback.classList.contains('invalid-feedback')) {
+        feedback.textContent = message;
+    }
+}
+
+function clearError(input) {
+
+    input.classList.remove('is-invalid');
+    input.classList.add('is-valid');
+
+    const feedback = input.nextElementSibling;
+
+    if (feedback && feedback.classList.contains('invalid-feedback')) {
+        feedback.textContent = '';
+    }
+}
+
+// Form Validation
+function validateForm() {
+
+    let isValid = true;
+
+    const name = document.getElementById('categoryName');
+    const type = document.getElementById('categoryType');
+
+    // Category Name
+    if (!name.value.trim()) {
+
+        showError(name, 'Please enter category name.');
+        isValid = false;
+
+    } else if (name.value.trim().length < 3) {
+
+        showError(name, 'Category name must contain at least 3 characters.');
+        isValid = false;
+
+    } else {
+
+        clearError(name);
+    }
+
+    // Category Type
+    if (type.value.trim().length > 100) {
+
+        showError(type, 'Category type cannot exceed 100 characters.');
+        isValid = false;
+
+    } else {
+
+        clearError(type);
+    }
+
+    return isValid;
+}
+
+
+// Axios JSON Form Submission
+
+const categoryForm = document.getElementById('categoryForm');
+const submitBtn = document.getElementById('submitBtn');
+const formMessage = document.getElementById('formMessage');
+
+categoryForm.addEventListener('submit', async function (e) {
+
+    e.preventDefault();
+
+    if (!validateForm()) {
+        return;
+    }
+
+    // Collect form values
+    const data = {
+        name: document.getElementById('categoryName').value.trim(),
+        slug: document.getElementById('categorySlug').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        type: document.getElementById('categoryType').value.trim(),
+        parent_id: document.getElementById('parentId').value || null,
+        status: document.getElementById('status').value
+    };
+
+    const isEdit = <%= isEdit ? 'true' : 'false' %>;
+
+    const url = isEdit
+        ? '/admin/categories/update/<%= isEdit ? category.id : "" %>'
+        : '/admin/categories/store';
+
+    const originalText = submitBtn.innerText;
+
+    try {
+
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Please wait...';
+
+        formMessage.innerHTML = '';
+
+        const response = await axios.post(url, data);
+
+        formMessage.innerHTML = `
+            <div class="alert alert-success">
+                ${response.data.message || 'Category saved successfully!'}
+            </div>
+        `;
+
+        setTimeout(() => {
+            window.location.href = '/admin/categories';
+        }, 1000);
+
+    } catch (error) {
+
+        console.error('Category Error:', error);
+
+        let errorMessage = 'Something went wrong. Please try again.';
+
+        if (error.response) {
+
+            const responseData = error.response.data;
+
+            if (responseData.errors) {
+                errorMessage = Object.values(responseData.errors)
+                    .flat()
+                    .join('<br>');
+            } else if (responseData.message) {
+                errorMessage = responseData.message;
+            }
+
+        } else if (error.request) {
+
+            errorMessage = 'Unable to connect to the server.';
+
+        } else {
+
+            errorMessage = error.message;
+        }
+
+        formMessage.innerHTML = `
+            <div class="alert alert-danger">
+                ${errorMessage}
+            </div>
+        `;
+
+    } finally {
+
+        submitBtn.disabled = false;
+        submitBtn.innerText = originalText;
+
+    }
+
+});
+
+</script>

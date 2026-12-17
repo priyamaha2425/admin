@@ -1,0 +1,92 @@
+<div class="sidebar">
+
+    <div class="sidebar-header">
+        <h4><i class="bi bi-bag-check"></i> ShopAdmin</h4>
+        <small>E-commerce Management</small>
+    </div>
+
+    <div class="sidebar-menu">
+
+        <p class="menu-heading">MAIN MENU</p>
+
+        <a href="/admin/dashboard"
+           class="menu-link <%= currentPath === '/admin/dashboard' ? 'active' : '' %>">
+            <i class="bi bi-speedometer2"></i>
+            <span>Dashboard</span>
+        </a>
+
+        <p class="menu-heading mt-4">CATALOG</p>
+
+        <a href="/admin/products"
+           class="menu-link <%= currentPath.startsWith('/admin/products') ? 'active' : '' %>">
+            <i class="bi bi-box-seam"></i>
+            <span>Products</span>
+        </a>
+
+        <a href="/admin/categories"
+           class="menu-link <%= currentPath.startsWith('/admin/categories') ? 'active' : '' %>">
+            <i class="bi bi-grid"></i>
+            <span>Categories</span>
+        </a>
+
+        <a href="/admin/brands"
+           class="menu-link <%= currentPath.startsWith('/admin/brands') ? 'active' : '' %>">
+            <i class="bi bi-tags"></i>
+            <span>Brands</span>
+        </a>
+
+        <p class="menu-heading mt-4">SALES</p>
+
+        <a href="/admin/orders"
+           class="menu-link <%= currentPath.startsWith('/admin/orders') ? 'active' : '' %>">
+            <i class="bi bi-cart-check"></i>
+            <span>Orders</span>
+        </a>
+
+        <a href="/admin/customers"
+           class="menu-link <%= currentPath.startsWith('/admin/customers') ? 'active' : '' %>">
+            <i class="bi bi-people"></i>
+            <span>Customers</span>
+        </a>
+
+        <a href="/admin/payments"
+           class="menu-link <%= currentPath.startsWith('/admin/payments') ? 'active' : '' %>">
+            <i class="bi bi-credit-card"></i>
+            <span>Payments</span>
+        </a>
+
+        <a href="/admin/coupons"
+           class="menu-link <%= currentPath.startsWith('/admin/coupons') ? 'active' : '' %>">
+            <i class="bi bi-ticket-perforated"></i>
+            <span>Coupons & Discounts</span>
+        </a>
+
+        <p class="menu-heading mt-4">INVENTORY & ANALYTICS</p>
+
+        <a href="/admin/inventory"
+           class="menu-link <%= currentPath.startsWith('/admin/inventory') ? 'active' : '' %>">
+            <i class="bi bi-boxes"></i>
+            <span>Inventory</span>
+        </a>
+
+        <a href="/admin/reports"
+           class="menu-link <%= currentPath.startsWith('/admin/reports') ? 'active' : '' %>">
+            <i class="bi bi-bar-chart"></i>
+            <span>Reports & Analytics</span>
+        </a>
+
+        <p class="menu-heading mt-4">ACCOUNT</p>
+
+        <a href="/admin/settings"
+           class="menu-link <%= currentPath.startsWith('/admin/settings') ? 'active' : '' %>">
+            <i class="bi bi-gear"></i>
+            <span>Settings</span>
+        </a>
+
+        <a href="/logout" class="menu-link">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Logout</span>
+        </a>
+
+    </div>
+</div>
