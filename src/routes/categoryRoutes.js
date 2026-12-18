@@ -13,6 +13,6 @@ router.post('/store', (req, res, next) => {
 // router.post('/store',  categoryController.store);
 router.get('/edit/:id', categoryController.edit);
 router.post('/update/:id', categoryController.update);
-router.delete('/delete/:id', categoryController.destroy);
+router.post('/delete/:id', categoryController.destroy);
 
 module.exports = router;

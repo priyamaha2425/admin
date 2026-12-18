@@ -101,9 +101,9 @@ const update = async (req, res) => {
 // Delete Product
 const destroy = async (req, res) => {
     try {
-        await Category.deleteProduct(req.params.id);
+        await Category.deleteCategory(req.params.id);
 
-        res.redirect('/admin/products');
+        res.redirect('/admin/categories');
 
     } catch (error) {
         console.error('Product Delete Error:', error);
