@@ -43,6 +43,13 @@
                 </div>
 
                 <div class="mb-3">
+                    <label class="form-label">Short Description</label>
+                    <textarea name="short_description"
+                              class="form-control"
+                              rows="4"><%= isEdit ? (product.short_description || '') : '' %></textarea>
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-3">
                     <label class="form-label">Description</label>
                     <textarea name="description"
                               class="form-control"
@@ -61,6 +68,26 @@
                            value="<%= isEdit ? product.price : '' %>"
                            >
                               <div class="invalid-feedback"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Sale Price</label>
+                    <input type="number"
+                           name="sale_price"
+                           id="sale_price"
+                           class="form-control"
+                           step="0.01"
+                           min="0"
+                           value="<%= isEdit ? product.sale_price : '' %>"
+                           >
+                              <div class="invalid-feedback"></div>
+                </div>
+                   <div class="mb-3">
+                    <label class="form-label">SKU</label>
+                    <input type="text" name="SKU" id="SkU"
+                              class="form-control"
+                              rows="4" value="<%= isEdit ? (product.SKU || '') : '' %>">
+                    <div class="invalid-feedback"></div>
                 </div>
                 <!-- Product Category -->
                 <div class="mb-3">
@@ -84,6 +111,36 @@
                                 <%= category.parent_name
                                     ? category.parent_name + ' → ' + category.name
                                     : category.name %>
+
+                            </option>
+
+                        <% }) %>
+
+                    </select>
+
+                    <div class="invalid-feedback"></div>
+
+                </div>
+                   <div class="mb-3">
+
+                    <label class="form-label">Featured Type</label>
+
+                    <select name="featured_type_id"
+                            id="featured_type_id"
+                            class="form-select">
+
+                        <option value="">Select Featured Type</option>
+
+                        <% featuredTypes.forEach(type=> { %>
+
+                            <option value="<%= type.id %>"
+                                 <%= typeof product !== 'undefined' &&
+                                    product &&
+                                    Number(product.featured_type_id) === Number(type.id)
+                                    ? 'selected' : '' %>>
+                                <%= type.name  %>
+
+                      
 
                             </option>
 
@@ -122,7 +179,7 @@
                            id="productImage"
                            class="form-control"
                            accept="image/jpeg,image/png,image/webp">
-   <div class="invalid-feedback"></div>
+                    <div class="invalid-feedback"></div>
                     <small class="text-muted">
                         <%= isEdit ? 'Leave empty to keep the existing image.' : 'Upload product image.' %>
                     </small>
@@ -256,7 +313,7 @@ function validateForm() {
 
     const name = document.getElementById('productName');
     const price = document.getElementById('price');
-    const stock = document.getElementById('stock');
+    const SkU = document.getElementById('SkU');
     const image = document.getElementById('productImage');
 
     // Product Name
@@ -268,6 +325,15 @@ function validateForm() {
         isValid = false;
     } else {
         clearError(name);
+    }
+    if (!SkU.value.trim()) {
+        showError(SkU, 'Please enter SKU');
+        isValid = false;
+    } else if (SkU.value.trim().length < 3) {
+        showError(SkU, 'SKU must contain at least 3 characters.');
+        isValid = false;
+    } else {
+        clearError(SkU);
     }
 
     // Price
@@ -281,16 +347,6 @@ function validateForm() {
         clearError(price);
     }
 
-    // Stock
-    if (stock.value.trim() === '') {
-        showError(stock, 'Please enter available stock.');
-        isValid = false;
-    } else if (!Number.isInteger(Number(stock.value)) || Number(stock.value) < 0) {
-        showError(stock, 'Stock must be a valid non-negative whole number.');
-        isValid = false;
-    } else {
-        clearError(stock);
-    }
 
     // Image
     if (image.files.length > 0) {
@@ -375,7 +431,7 @@ catch (error) {
 
             // Validation errors
             errorMessage = Object.values(data.errors)
-                .flat()
+                .map(error => error.msg)
                 .join('<br>');
 
         } else if (data.message) {

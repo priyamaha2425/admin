@@ -17,7 +17,7 @@
     <div class="card border-0 shadow-sm">
         <div class="card-body">
 
-            <form id="categoryForm">
+            <form id="categoryForm" enctype="multipart/form-data">
 
                 <!-- Category Name -->
                 <div class="mb-3">
@@ -65,7 +65,38 @@
                            value="<%= isEdit ? (category.type || '') : '' %>">
                     <div class="invalid-feedback"></div>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label">Category Image</label>
 
+                    <% if (isEdit && category.image) { %>
+                        <div class="mb-3">
+                            <p class="text-muted mb-2">Current Image</p>
+                            <img src="/uploads/categories/<%= category.image %>"
+                                 alt="Category Image"
+                                 style="width:150px;height:150px;object-fit:cover;border-radius:8px;">
+                        </div>
+                    <% } %>
+
+                    <input type="file"
+                           name="image"
+                           id="categoryImage"
+                           class="form-control"
+                           accept="image/jpeg,image/png,image/webp">
+                    <div class="invalid-feedback"></div>
+                    <small class="text-muted">
+                        <%= isEdit ? 'Leave empty to keep the existing image.' : 'Upload category image.' %>
+                    </small>
+                </div>
+
+                <div class="mb-3" id="previewContainer" style="display:none;">
+                    <label class="form-label">Image Preview</label>
+                    <div>
+                        <img src=""
+                             id="imagePreview"
+                             alt="Image Preview"
+                             style="width:150px;height:150px;object-fit:cover;border-radius:8px;">
+                    </div>
+                </div>
                 <!-- Parent Category -->
                 <div class="mb-3">
                     <label class="form-label">Parent Category</label>
@@ -189,7 +220,7 @@ function validateForm() {
 
     const name = document.getElementById('categoryName');
     const type = document.getElementById('categoryType');
-
+    const image = document.getElementById('categoryImage');
     // Category Name
     if (!name.value.trim()) {
 
@@ -216,10 +247,63 @@ function validateForm() {
 
         clearError(type);
     }
+    // Image
+    if (image.files.length > 0) {
+
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ];
+
+        if (!allowedTypes.includes(image.files[0].type)) {
+            showError(image, 'Only JPG, JPEG and WEBP images are allowed.');
+            isValid = false;
+        } else if (image.files[0].size > 2 * 1024 * 1024) {
+            showError(image, 'Image size should not exceed 2MB.');
+            isValid = false;
+        } else {
+            clearError(image);
+        }
+
+    } else {
+        clearError(image);
+    }
 
     return isValid;
 }
 
+ const categoryImage = document.getElementById('categoryImage');
+    const imagePreview = document.getElementById('imagePreview');
+    const previewContainer = document.getElementById('previewContainer');
+
+    let previewUrl = null;
+
+    categoryImage.addEventListener('change', function () {
+
+        const file = this.files[0];
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+
+        if (!file) {
+            previewContainer.style.display = 'none';
+            return;
+        }
+
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            alert('Only JPG, PNG and WEBP images are allowed.');
+            this.value = '';
+            previewContainer.style.display = 'none';
+            return;
+        }
+
+        previewUrl = URL.createObjectURL(file);
+        imagePreview.src = previewUrl;
+        previewContainer.style.display = 'block';
+    });
 
 // Axios JSON Form Submission
 
@@ -234,17 +318,8 @@ categoryForm.addEventListener('submit', async function (e) {
     if (!validateForm()) {
         return;
     }
-
-    // Collect form values
-    const data = {
-        name: document.getElementById('categoryName').value.trim(),
-        slug: document.getElementById('categorySlug').value.trim(),
-        description: document.getElementById('description').value.trim(),
-        type: document.getElementById('categoryType').value.trim(),
-        parent_id: document.getElementById('parentId').value || null,
-        status: document.getElementById('status').value
-    };
-
+    const formData = new FormData(categoryForm);
+   
     const isEdit = <%= isEdit ? 'true' : 'false' %>;
 
     const url = isEdit
@@ -260,7 +335,12 @@ categoryForm.addEventListener('submit', async function (e) {
 
         formMessage.innerHTML = '';
 
-        const response = await axios.post(url, data);
+        const response = await axios.post(url, formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'Accept': 'application/json'
+                }
+        });
 
         formMessage.innerHTML = `
             <div class="alert alert-success">

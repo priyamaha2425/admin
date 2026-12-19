@@ -83,6 +83,8 @@ body {
 .main-content {
     margin-left: 260px;
     padding: 30px;
+    min-height: 100vh;
+    width: calc(100% - 260px);
 }
 
 
@@ -358,4 +360,20 @@ body {
         text-align: center;
         width: 100%;
     }
+    #productContainer {
+    width: 100%;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+#productContainer .table-responsive {
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+#productContainer table {
+    width: 100% !important;
+    margin: 0 !important;
+}
 }

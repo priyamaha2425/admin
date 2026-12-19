@@ -1,21 +1,64 @@
 
 const Product = require('../models/Product');
 const Category = require('../models/Category');
+const FeaturedTypes = require('../models/FeaturedTypes');
 const generateUniqueSlug  = require('../helpers/helper');
 const fs = require('fs');
 const path = require('path');
 // Product List
 const index = async (req, res) => {
     try {
-        const products = await Product.getAllProducts();
 
-        res.render('products/index', {
+        const page = Math.max(1, parseInt(req.query.page) || 1);
+        const limit = 5;
+        const offset = (page - 1) * limit;
+
+        const search = req.query.search || '';
+
+        const products = await Product.getPaginatedProducts(
+            limit,
+            offset,
+            search
+        );
+
+        const totalProducts = await Product.getTotalProducts(search);
+
+        const totalPages = Math.ceil(totalProducts / limit);
+
+        const data = {
+            products,
+            currentPage: page,
+            totalPages,
+            totalProducts,
+            limit,
+            search
+        };
+        
+        // AJAX request: return only product list
+        if (req.xhr) {
+            
+            return res.render('products/list', {...data,  layout: false}, (err, html) => {
+
+                if (err) {
+                    console.error(err);
+                    return res.status(500).send('Unable to load products');
+                }
+
+                return res.send(html);
+            });
+        }
+
+        // Normal request: return complete page
+        return res.render('products/index', {
             title: 'Products',
-            products
+            ...data
         });
+
     } catch (error) {
+
         console.error('Product List Error:', error);
-        res.status(500).send('Something went wrong');
+
+        return res.status(500).send('Something went wrong');
     }
 };
 
@@ -23,11 +66,13 @@ const index = async (req, res) => {
 const create = async(req, res) => {
 
     const categories = await Category.getAllCategories();
+    const featuredTypes = await FeaturedTypes.getAllFeaturedTypes();
 
 
     res.render('products/form', {
         title: 'Add Product',
-        categories
+        categories,
+        featuredTypes
     });
 };
 
@@ -35,9 +80,9 @@ const create = async(req, res) => {
 const store = async (req, res) => {
     try {
        
-        const { name, description, price, stock, status , category_id} = req.body;
+        const { name, description, price, stock, status , category_id, SKU, short_description, sale_price,featured_type_id} = req.body;
 
-        const slug = await generateUniqueSlug(name);
+        const slug = await generateUniqueSlug(name, null, 'product');
         const check = await Product.getProductBySlug(slug);
       
         if (check) {
@@ -56,6 +101,10 @@ const store = async (req, res) => {
             stock,
             image,
             category_id,
+            SKU,
+            short_description,
+            sale_price,
+            featured_type_id,
             status: status || 'active'
         });
 
@@ -72,7 +121,7 @@ const edit = async (req, res) => {
     try {
         const product = await Product.getProductById(req.params.id);
         const categories = await Category.getAllCategories();
-
+        const featuredTypes = await FeaturedTypes.getAllFeaturedTypes();
         if (!product) {
             return res.status(404).send('Product not found');
         }
@@ -80,7 +129,8 @@ const edit = async (req, res) => {
         res.render('products/form', {
             title: 'Edit Product',
             product,
-            categories
+            categories,
+            featuredTypes
         });
 
     } catch (error) {
@@ -94,7 +144,7 @@ const edit = async (req, res) => {
 
 const update = async (req, res) => {
     try {
-        const { name, description, price, stock, status, category_id } = req.body;
+        const { name, description, price, stock, status, category_id , SKU, short_description, sale_price , featured_type_id } = req.body;
         const productId = req.params.id;
 
         const existingProduct = await Product.getProductById(productId);
@@ -112,7 +162,7 @@ const update = async (req, res) => {
             ? req.file.filename
             : oldImage;
 
-        const slug = await generateUniqueSlug(name, productId);
+        const slug = await generateUniqueSlug(name, productId, 'product');
 
         await Product.updateProduct(productId, {
             name,
@@ -122,7 +172,11 @@ const update = async (req, res) => {
             stock,
             image,
             status,
-            category_id
+            SKU,
+            short_description,
+            sale_price,
+            category_id,
+            featured_type_id
         });
 
         // Delete old image only when a new image is uploaded

@@ -35,10 +35,12 @@ app.use((req, res, next) => {
 const adminRoutes = require('./src/routes/adminRoutes');
 const productRoutes = require('./src/routes/productRoutes');
 const categoryRoutes = require('./src/routes/categoryRoutes');
+const featuredTypeRoutes = require('./src/routes/featuredTypeRoutes');
 
 app.use('/admin', adminRoutes);
 app.use('/admin/products', productRoutes);
 app.use('/admin/categories', categoryRoutes);
+app.use('/admin/featured', featuredTypeRoutes);
 
 
 

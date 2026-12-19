@@ -28,6 +28,7 @@ const createCategory = async (categoryData) => {
             description: categoryData.description,
             type: categoryData.type,
             parent_id: categoryData.parent_id || null,
+            image: categoryData.image || null,
             status: categoryData.status
         });
 };
@@ -43,6 +44,7 @@ const updateCategory = async (id, categoryData) => {
             type: categoryData.type,
             parent_id: categoryData.parent_id || null,
             status: categoryData.status,
+            image: categoryData.image || null,
             updated_at: db.fn.now()
         });
 };
