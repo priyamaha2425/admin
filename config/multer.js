@@ -1,20 +1,6 @@
-
 const multer = require('multer');
 const path = require('path');
-
-const storage = multer.diskStorage({
-
-    destination: (req, file, cb) => {
-        cb(null, path.join(__dirname, '../public/uploads/products'));
-    },
-
-    filename: (req, file, cb) => {
-        const uniqueName = Date.now() + '-' + Math.round(Math.random() * 1E9);
-
-        cb(null, uniqueName + path.extname(file.originalname).toLowerCase());
-    }
-
-});
+const fs = require('fs');
 
 const fileFilter = (req, file, cb) => {
 
@@ -28,42 +14,73 @@ const fileFilter = (req, file, cb) => {
 
 };
 
-const upload = multer({
-    storage,
-    fileFilter,
-    limits: {
-        fileSize: 2 * 1024 * 1024
-    }
-});
+const handleUpload = (folder) => {
 
-// Custom upload middleware with error handling
-const handleUpload = (req, res, next) => {
+    const storage = multer.diskStorage({
 
-    upload.single('image')(req, res, (err) => {
+        destination: (req, file, cb) => {
 
-        if (err instanceof multer.MulterError) {
+            const uploadPath = path.join(
+                __dirname,
+                '../public/uploads',
+                folder
+            );
 
-            let message = err.message;
+            fs.mkdirSync(uploadPath, { recursive: true });
 
-            if (err.code === 'LIMIT_FILE_SIZE') {
-                message = 'Image size should not exceed 2MB';
+            cb(null, uploadPath);
+        },
+
+        filename: (req, file, cb) => {
+
+            const uniqueName = Date.now() + '-' +
+                Math.round(Math.random() * 1E9);
+
+            cb(
+                null,
+                uniqueName + path.extname(file.originalname).toLowerCase()
+            );
+        }
+
+    });
+
+    const upload = multer({
+        storage,
+        fileFilter,
+        limits: {
+            fileSize: 2 * 1024 * 1024
+        }
+    });
+
+    return (req, res, next) => {
+
+        upload.single('image')(req, res, (err) => {
+
+            if (err instanceof multer.MulterError) {
+
+                let message = err.message;
+
+                if (err.code === 'LIMIT_FILE_SIZE') {
+                    message = 'Image size should not exceed 2MB';
+                }
+
+                return res.status(400).json({
+                    success: false,
+                    message
+                });
             }
 
-            return res.status(400).json({
-                success: false,
-                message
-            });
-        }
+            if (err) {
+                return res.status(400).json({
+                    success: false,
+                    message: err.message
+                });
+            }
 
-        if (err) {
-            return res.status(400).json({
-                success: false,
-                message: err.message
-            });
-        }
+            next();
+        });
 
-        next();
-    });
+    };
 
 };
 

@@ -24,6 +24,10 @@ const createProduct = async (productData) => {
             slug: productData.slug,
             image: productData.image,
             status: productData.status,
+            sale_price: productData.sale_price,
+            SKU: productData.SKU,
+            short_description: productData.short_description,
+            featured_type_id: productData.featured_type_id,
             category_id: productData.category_id
         });
 };
@@ -40,7 +44,11 @@ const updateProduct = async (id, productData) => {
             slug: productData.slug,
             image: productData.image,
             status: productData.status,
+            sale_price: productData.sale_price,
+            SKU: productData.SKU,
+            short_description: productData.short_description,
             category_id: productData.category_id,
+            featured_type_id: productData.featured_type_id,
             updated_at: db.fn.now()
         });
 };
@@ -68,6 +76,36 @@ const getProductCount = async () => {
 
     return Number(result.total);
 };
+const getPaginatedProducts = async (limit, offset, search = '') => {
+
+    return await db('products')
+        .where(function () {
+            if (search) {
+                this.where('name', 'like', `%${search}%`)
+                    .orWhere('SKU', 'like', `%${search}%`);
+            }
+        })
+        .limit(limit)
+        .offset(offset)
+        .orderBy('id', 'desc');
+};
+
+
+const getTotalProducts = async (search = '') => {
+
+    const result = await db('products')
+        .where(function () {
+            if (search) {
+                this.where('name', 'like', `%${search}%`)
+                    .orWhere('SKU', 'like', `%${search}%`);
+            }
+        })
+        .count('* as total')
+        .first();
+
+    return Number(result.total);
+};
+
 module.exports = {
     getAllProducts,
     getProductById,
@@ -75,5 +113,7 @@ module.exports = {
     updateProduct,
     deleteProduct,
     getProductBySlug,
-    getProductCount
+    getProductCount,
+    getPaginatedProducts,
+    getTotalProducts
 };

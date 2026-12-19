@@ -1,6 +1,8 @@
 
 const Category = require('../models/Category');
 const generateUniqueSlug  = require('../helpers/helper');
+const path  = require('path');
+const fs  = require('fs');
 
 // Product List
 const index = async (req, res) => {
@@ -34,14 +36,23 @@ const store = async (req, res) => {
       
         const { name, description, type, parent_id, status } = req.body;
 
-        const slug = await generateUniqueSlug(name);
-
+        const slug = await generateUniqueSlug(name, null, 'category');
+        const check = await Category.getCategoryBySlug(slug);
+              
+        if (check) {
+            return res.status(409).json({
+                success: false,
+                message: 'Product slug already exists'
+            });
+        }
+        const image = req.file ? req.file.filename : null;
         await Category.createCategory({
             name,
             slug,
             description,
             type,
             parent_id,
+            image,
             status: status || 'active'
         });
 
@@ -78,8 +89,21 @@ const edit = async (req, res) => {
 const update = async (req, res) => {
     try {
         const { name, description, type, parent_id, status } = req.body;
+        const categoryId = req.params.id;
 
-        const slug = await generateUniqueSlug(name);
+        const existingCategory = await Category.getCategoryById(categoryId);
+         if (!existingCategory) {
+            return res.status(404).json({
+                success: false,
+                message: 'Category not found'
+            });
+        }
+        const slug = await generateUniqueSlug(name, null, 'category');
+        const oldImage = existingCategory.image;
+
+        const image = req.file
+            ? req.file.filename
+            : oldImage;
 
         await Category.updateCategory(req.params.id, {
             name,
@@ -87,9 +111,22 @@ const update = async (req, res) => {
             description,
             type,
             parent_id,
+            image,
             status: status || 'active'
         });
 
+        // Delete old image only when a new image is uploaded
+        if (req.file && oldImage) {
+            const oldImagePath = path.join(
+                __dirname,
+                '../../public/uploads/categories',
+                oldImage
+            );
+
+            if (fs.existsSync(oldImagePath)) {
+                fs.unlinkSync(oldImagePath);
+            }
+        }
         res.redirect('/admin/categories');
 
     } catch (error) {
